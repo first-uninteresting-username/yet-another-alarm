@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameMillis
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.first_uninteresting_username.yetanotheralarm.Alarm
 import io.github.first_uninteresting_username.yetanotheralarm.OpenTrivia
@@ -77,7 +79,7 @@ fun RingScreen(alarm: Alarm, onSnooze: () -> Unit, onStop: () -> Unit) {
                 StopBanner(onConfirm = onStop, onCancel = { confirmStop = false })
             }
             Text(
-                formatTime(context, alarm.hour, alarm.minute),
+                formatTime(context, currentMinute()),
                 style = MaterialTheme.typography.displayLarge.copy(fontSize = 88.sp, lineHeight = 96.sp),
                 modifier = Modifier.padding(top = 48.dp),
             )
@@ -113,6 +115,19 @@ fun RingScreen(alarm: Alarm, onSnooze: () -> Unit, onStop: () -> Unit) {
             }
         }
     }
+}
+
+/** Wall-clock time, updated at each minute boundary: a snoozed alarm rings later than its set time. */
+@Composable
+private fun currentMinute(): Long {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000L - System.currentTimeMillis() % 60_000L)
+            now = System.currentTimeMillis()
+        }
+    }
+    return now
 }
 
 @Composable
